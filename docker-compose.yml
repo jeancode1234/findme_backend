@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: findme-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: ${DB_NAME:-findme}
+      MYSQL_USER: ${DB_USERNAME:-findme}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-findme_password}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - findme_mysql_data:/var/lib/mysql
+    networks:
+      - findme-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${DB_USERNAME:-findme}", "-p${DB_PASSWORD:-findme_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  findme-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: findme-api
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://${DB_HOST:-mysql}:3306/${DB_NAME:-findme}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-findme}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-findme_password}
+      SPRING_JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_IN_PRODUCTION}
+      SPRING_JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      SPRING_CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILE:-prod}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - findme-network
+    volumes:
+      - ./uploads:/app/uploads
+
+volumes:
+  findme_mysql_data:
+
+networks:
+  findme-network:
+    driver: bridge
