@@ -51,7 +51,7 @@ cd findme-api
 Copiez le fichier `.env.example` et renommez-le en `.env`:
 
 ```bash
-cp .env.example .env
+cp .env .env
 ```
 
 Modifiez les variables selon vos besoins:

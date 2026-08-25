@@ -34,7 +34,7 @@ docker-compose.yml
 
 # Environment
 .env
-.env.example
+.env
 
 # Documentation
 README.md
